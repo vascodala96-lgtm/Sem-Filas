@@ -1,0 +1,259 @@
+-- ============================================================
+-- SEM FILAS ANGOLA - Esquema de Base de Dados MySQL
+-- Versão 1.0
+-- ============================================================
+
+CREATE DATABASE IF NOT EXISTS sem_filas_angola
+  CHARACTER SET utf8mb4
+  COLLATE utf8mb4_unicode_ci;
+
+USE sem_filas_angola;
+
+-- ============================================================
+-- Tabela: instituicoes
+-- Descrição: Cadastro das instituições (hospitais, bancos, etc.)
+-- ============================================================
+CREATE TABLE instituicoes (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(150) NOT NULL,
+    bairro VARCHAR(100) NOT NULL,
+    cidade VARCHAR(100) NOT NULL DEFAULT 'Luanda',
+    endereco VARCHAR(255) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_bairro (bairro),
+    INDEX idx_cidade (cidade),
+    FULLTEXT INDEX ft_nome_bairro (nome, bairro) -- Pesquisa textual eficiente
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- Tabela: setores
+-- Descrição: Cada sector de atendimento dentro de uma instituição
+-- ============================================================
+CREATE TABLE setores (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    instituicao_id INT NOT NULL,
+    nome VARCHAR(100) NOT NULL,
+    admin_senha_hash VARCHAR(255) NOT NULL COMMENT 'Hash bcrypt da senha do administrador do sector',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (instituicao_id) REFERENCES instituicoes(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_setor_inst (instituicao_id, nome),
+    INDEX idx_instituicao (instituicao_id)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- Tabela: servicos
+-- Descrição: Serviços oferecidos em cada sector
+-- ============================================================
+CREATE TABLE servicos (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    setor_id INT NOT NULL,
+    nome VARCHAR(150) NOT NULL,
+    FOREIGN KEY (setor_id) REFERENCES setores(id) ON DELETE CASCADE,
+    UNIQUE KEY uq_servico_setor (setor_id, nome)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- Tabela: usuarios
+-- Descrição: Cidadãos que usam a plataforma
+-- ============================================================
+CREATE TABLE usuarios (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    nome VARCHAR(150) NOT NULL,
+    email VARCHAR(180) NOT NULL UNIQUE,
+    telefone VARCHAR(20) DEFAULT NULL,
+    senha_hash VARCHAR(255) NOT NULL COMMENT 'Hash bcrypt da senha do usuário',
+    foto_url VARCHAR(500) DEFAULT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_email (email)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- Tabela: tickets (filas virtuais)
+-- Descrição: Cada senha gerada por um cidadão
+-- ============================================================
+CREATE TABLE tickets (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    usuario_id INT DEFAULT NULL,           -- Pode ser nulo se gerado sem login
+    instituicao_id INT NOT NULL,
+    setor_id INT NOT NULL,
+    servico_id INT NOT NULL,
+    senha VARCHAR(10) NOT NULL COMMENT 'Ex: CG-042, UR-015',
+    status ENUM('waiting','active','done','cancelled') NOT NULL DEFAULT 'waiting',
+    data_criacao TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    data_chamada TIMESTAMP NULL DEFAULT NULL,
+    data_conclusao TIMESTAMP NULL DEFAULT NULL,
+    FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL,
+    FOREIGN KEY (instituicao_id) REFERENCES instituicoes(id) ON DELETE CASCADE,
+    FOREIGN KEY (setor_id) REFERENCES setores(id) ON DELETE CASCADE,
+    FOREIGN KEY (servico_id) REFERENCES servicos(id) ON DELETE CASCADE,
+    INDEX idx_setor_status (setor_id, status),
+    INDEX idx_usuario (usuario_id),
+    INDEX idx_senha (senha),
+    INDEX idx_data_criacao (data_criacao)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- Tabela: admins (administradores dos sectores)
+-- Descrição: Pode-se criar múltiplos admins por sector
+-- ============================================================
+CREATE TABLE admins (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    setor_id INT NOT NULL,
+    nome VARCHAR(150) NOT NULL,
+    email VARCHAR(180) DEFAULT NULL UNIQUE,
+    senha_hash VARCHAR(255) NOT NULL COMMENT 'Hash bcrypt da senha de acesso ao painel',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (setor_id) REFERENCES setores(id) ON DELETE CASCADE,
+    INDEX idx_setor (setor_id)
+) ENGINE=InnoDB;
+
+-- ============================================================
+-- Trigger: Gerar senha automaticamente ao inserir ticket
+-- A senha é composta por prefixo do sector + número sequencial
+-- ============================================================
+DELIMITER //
+CREATE TRIGGER before_insert_ticket
+BEFORE INSERT ON tickets
+FOR EACH ROW
+BEGIN
+    DECLARE prefixo VARCHAR(3);
+    DECLARE sequencia INT;
+    
+    -- Obtém as duas primeiras letras do nome do sector
+    SELECT UPPER(LEFT(s.nome, 2)) INTO prefixo
+    FROM setores s WHERE s.id = NEW.setor_id;
+    
+    -- Calcula o próximo número sequencial para este sector
+    SELECT COUNT(*) + 1 INTO sequencia
+    FROM tickets
+    WHERE setor_id = NEW.setor_id
+      AND DATE(data_criacao) = CURDATE();
+    
+    -- Formata a senha (ex: CG-001)
+    SET NEW.senha = CONCAT(prefixo, '-', LPAD(sequencia, 3, '0'));
+END//
+DELIMITER ;
+
+-- ============================================================
+-- Índices adicionais e otimizações
+-- ============================================================
+ALTER TABLE tickets ADD FULLTEXT INDEX ft_senha (senha); -- Para buscas rápidas
+
+-- ============================================================
+-- Dados de exemplo (instituições do sistema)
+-- ============================================================
+INSERT INTO instituicoes (nome, bairro, cidade, endereco) VALUES
+('Hospital Geral de Luanda', 'Cidade Alta', 'Luanda', 'Av. Deolinda Rodrigues'),
+('Banco BAI', 'Talatona', 'Luanda', 'Av. Talatona, Centro Financeiro'),
+('Repartição Fiscal de Luanda', 'Ingombota', 'Luanda', 'Largo do Ambiente'),
+('Conservatória do Registo Civil', 'Cidade Alta', 'Luanda', 'Rua da Alfândega, 10');
+
+-- Inserir sectores (a senha admin será hash bcrypt no backend; aqui usamos placeholders)
+-- No backend, utilize password_hash('cg123', PASSWORD_BCRYPT)
+INSERT INTO setores (instituicao_id, nome, admin_senha_hash) VALUES
+(1, 'Consulta Geral', '$2y$10$exemplohashCG123'),   -- substituir pelo hash real
+(1, 'Urgência', '$2y$10$exemplohashURG456'),
+(1, 'Laboratório', '$2y$10$exemplohashLAB789'),
+(2, 'Atendimento Geral', '$2y$10$exemplohashBAI2024'),
+(3, 'Documentos', '$2y$10$exemplohashRF001'),
+(3, 'Pagamentos', '$2y$10$exemplohashRF002'),
+(4, 'Registo Civil', '$2y$10$exemplohashCRC2024');
+
+-- Inserir serviços para cada sector
+INSERT INTO servicos (setor_id, nome) VALUES
+(1, 'Triagem'), (1, 'Consulta de Rotina'),
+(2, 'Emergência Adulto'), (2, 'Emergência Pediátrica'),
+(3, 'Colheita de Sangue'), (3, 'Entrega de Exames'),
+(4, 'Depósito'), (4, 'Levantamento'), (4, 'Transferência'), (4, 'Abertura de Conta'),
+(5, 'Emissão de Documentos'), (5, 'Certidão'),
+(6, 'Pagamento de Taxas'),
+(7, 'Registo de Nascimento'), (7, 'Emissão de Bilhete de Identidade'), (7, 'Certidão de Óbito');
+
+-- ============================================================
+-- View: Posição atual na fila (calculada dinamicamente)
+-- ============================================================
+CREATE VIEW vw_posicao_fila AS
+SELECT 
+    t.id AS ticket_id,
+    t.senha,
+    t.setor_id,
+    s.nome AS setor_nome,
+    i.nome AS instituicao_nome,
+    t.status,
+    (SELECT COUNT(*) FROM tickets t2 
+     WHERE t2.setor_id = t.setor_id 
+       AND t2.status IN ('waiting','active') 
+       AND t2.data_criacao <= t.data_criacao) AS posicao
+FROM tickets t
+JOIN setores s ON t.setor_id = s.id
+JOIN instituicoes i ON t.instituicao_id = i.id;
+
+-- ============================================================
+-- View: Dashboard administrativo de um sector
+-- ============================================================
+CREATE VIEW vw_dashboard_setor AS
+SELECT 
+    s.id AS setor_id,
+    s.nome AS setor_nome,
+    i.nome AS instituicao_nome,
+    COUNT(CASE WHEN t.status = 'waiting' THEN 1 END) AS fila_espera,
+    COUNT(CASE WHEN t.status = 'active' THEN 1 END) AS em_atendimento,
+    COUNT(CASE WHEN t.status = 'done' AND DATE(t.data_conclusao) = CURDATE() THEN 1 END) AS atendidos_hoje,
+    MIN(CASE WHEN t.status = 'waiting' THEN t.senha END) AS proxima_senha
+FROM setores s
+JOIN instituicoes i ON s.instituicao_id = i.id
+LEFT JOIN tickets t ON s.id = t.setor_id
+GROUP BY s.id, s.nome, i.nome;
+
+-- ============================================================
+-- Procedimento: Chamar próximo da fila
+-- ============================================================
+DELIMITER //
+CREATE PROCEDURE chamar_proximo(IN p_setor_id INT)
+BEGIN
+    DECLARE ticket_id INT;
+    
+    -- Encerrar qualquer atendimento ativo
+    UPDATE tickets 
+    SET status = 'done', data_conclusao = NOW()
+    WHERE setor_id = p_setor_id AND status = 'active';
+    
+    -- Selecionar o próximo waiting mais antigo
+    SELECT id INTO ticket_id
+    FROM tickets
+    WHERE setor_id = p_setor_id AND status = 'waiting'
+    ORDER BY data_criacao ASC
+    LIMIT 1;
+    
+    -- Se existir, atualizar para active
+    IF ticket_id IS NOT NULL THEN
+        UPDATE tickets 
+        SET status = 'active', data_chamada = NOW()
+        WHERE id = ticket_id;
+        SELECT CONCAT('Senha chamada: ', senha) AS mensagem FROM tickets WHERE id = ticket_id;
+    ELSE
+        SELECT 'Nenhum utente aguardando.' AS mensagem;
+    END IF;
+END//
+DELIMITER ;
+
+-- ============================================================
+-- Procedimento: Gerar novo ticket (senha virtual)
+-- ============================================================
+DELIMITER //
+CREATE PROCEDURE gerar_ticket(
+    IN p_usuario_id INT,
+    IN p_instituicao_id INT,
+    IN p_setor_id INT,
+    IN p_servico_id INT
+)
+BEGIN
+    INSERT INTO tickets (usuario_id, instituicao_id, setor_id, servico_id)
+    VALUES (p_usuario_id, p_instituicao_id, p_setor_id, p_servico_id);
+    
+    -- Retorna a senha gerada pela trigger
+    SELECT senha FROM tickets WHERE id = LAST_INSERT_ID();
+END//
+DELIMITER ;

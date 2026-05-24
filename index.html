@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="pt-PT" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>SEM FILAS ANGOLA — Plataforma Nacional de Filas Virtuais</title>
+    <style>
+        :root {
+            --bg-primary:#0a0f1a;--bg-secondary:#0d1525;--bg-card:#141e30;--bg-card-hover:#1a2740;
+            --bg-sidebar:#0d1525;--bg-input:#111927;--bg-overlay:rgba(0,0,0,0.7);
+            --text-primary:#e8edf5;--text-secondary:#a0b4cc;--text-tertiary:#6b7d95;--text-muted:#4a5568;
+            --border-color:#1e2d45;--border-light:#263548;--accent:#00b4d8;--accent-light:#00d4ff;
+            --accent-dark:#0077b6;--accent-glow:rgba(0,180,216,0.3);
+            --gradient-1:linear-gradient(135deg,#00b4d8,#0077b6);
+            --gradient-hero:linear-gradient(160deg,#0a0f1a 0%,#0d2035 40%,#0a1628 100%);
+            --shadow-sm:0 1px 3px rgba(0,0,0,0.4);--shadow-md:0 4px 20px rgba(0,0,0,0.5);
+            --shadow-lg:0 12px 40px rgba(0,0,0,0.6);--shadow-glow:0 0 30px rgba(0,180,216,0.15);
+            --radius-sm:8px;--radius-md:14px;--radius-lg:20px;--radius-xl:28px;
+            --transition:0.25s cubic-bezier(0.4,0,0.2,1);--transition-slow:0.4s cubic-bezier(0.4,0,0.2,1);
+            --font-sans:'Inter','Segoe UI',system-ui,-apple-system,sans-serif;
+            --glass-bg:rgba(20,30,48,0.7);--glass-border:rgba(255,255,255,0.06);--glass-blur:16px;
+            --bottom-nav-height:64px;
+        }
+        [data-theme="light"] {
+            --bg-primary:#f2f5f9;--bg-secondary:#fff;--bg-card:#fff;--bg-card-hover:#f8fafc;
+            --bg-sidebar:#fff;--bg-input:#f1f5f9;--bg-overlay:rgba(0,0,0,0.5);
+            --text-primary:#0f172a;--text-secondary:#475569;--text-tertiary:#64748b;--text-muted:#94a3b8;
+            --border-color:#e2e8f0;--border-light:#e8ecf2;--accent:#0077b6;--accent-light:#0099dd;--accent-dark:#005a8c;
+            --accent-glow:rgba(0,119,182,0.2);--gradient-1:linear-gradient(135deg,#0099dd,#0077b6);
+            --gradient-hero:linear-gradient(160deg,#eef2f7 0%,#dce6f0 40%,#f2f5f9 100%);
+            --shadow-sm:0 1px 3px rgba(0,0,0,0.06);--shadow-md:0 4px 20px rgba(0,0,0,0.08);
+            --shadow-lg:0 12px 40px rgba(0,0,0,0.1);--shadow-glow:0 0 40px rgba(0,119,182,0.12);
+            --glass-bg:rgba(255,255,255,0.75);--glass-border:rgba(0,0,0,0.06);--glass-blur:20px;
+        }
+        *{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth;font-size:16px;-webkit-font-smoothing:antialiased}
+        body{font-family:var(--font-sans);background:var(--bg-primary);color:var(--text-primary);line-height:1.6;min-height:100vh;transition:background var(--transition-slow),color var(--transition-slow);overflow-x:hidden;padding-bottom:0}
+        #loading-screen{position:fixed;inset:0;z-index:99999;background:var(--bg-primary);display:flex;align-items:center;justify-content:center;flex-direction:column;transition:opacity 0.5s,visibility 0.5s;pointer-events:all}
+        #loading-screen.hidden{opacity:0;visibility:hidden;pointer-events:none}
+        .loader-logo{font-size:2.2rem;font-weight:800;letter-spacing:-1px;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;margin-bottom:20px;animation:pulse-logo 1.2s infinite}
+        @keyframes pulse-logo{0%,100%{opacity:.7;transform:scale(1)}50%{opacity:1;transform:scale(1.04)}}
+        .loader-spinner{width:36px;height:36px;border:3px solid var(--border-color);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
+        @keyframes spin{to{transform:rotate(360deg)}}
+        #toast-container{position:fixed;top:24px;right:24px;z-index:99990;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+        .toast{pointer-events:all;background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-md);padding:14px 20px;box-shadow:var(--shadow-lg);display:flex;align-items:center;gap:12px;min-width:280px;max-width:420px;animation:toast-in .4s cubic-bezier(.22,.61,.36,1);transition:all var(--transition);font-size:.9rem;color:var(--text-primary)}
+        .toast.success{border-left:4px solid #22c55e}.toast.error{border-left:4px solid #ef4444}.toast.info{border-left:4px solid var(--accent)}
+        .toast.removing{animation:toast-out .35s cubic-bezier(.55,.06,.68,.19) forwards}
+        @keyframes toast-in{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:translateX(0)}}
+        @keyframes toast-out{from{opacity:1;transform:translateX(0)}to{opacity:0;transform:translateX(80px)}}
+        .toast-icon{font-size:1.3rem;flex-shrink:0}
+        .modal-overlay{position:fixed;inset:0;z-index:99980;background:var(--bg-overlay);display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:opacity var(--transition),visibility var(--transition);backdrop-filter:blur(4px)}
+        .modal-overlay.active{opacity:1;visibility:visible}
+        .modal{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:32px;width:90%;max-width:500px;box-shadow:var(--shadow-lg);transform:translateY(20px) scale(0.96);transition:transform var(--transition-slow);position:relative;max-height:85vh;overflow-y:auto}
+        .modal-overlay.active .modal{transform:translateY(0) scale(1)}
+        .modal-close{position:absolute;top:14px;right:18px;background:none;border:none;color:var(--text-tertiary);font-size:1.4rem;cursor:pointer;padding:6px;border-radius:50%;transition:all var(--transition);line-height:1}
+        .modal-close:hover{color:var(--text-primary);background:var(--bg-card-hover)}
+        .page{display:none;animation:fadeSlideIn .45s cubic-bezier(.4,0,.2,1)}.page.active{display:block}
+        @keyframes fadeSlideIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+        .navbar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--bg-secondary);border-bottom:1px solid var(--border-color);position:sticky;top:0;z-index:1000;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);flex-wrap:wrap;gap:8px}
+        .navbar-brand{font-size:1.25rem;font-weight:800;letter-spacing:-.5px;cursor:pointer;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;display:flex;align-items:center;gap:8px;text-decoration:none}
+        .nav-links{display:flex;align-items:center;gap:6px;list-style:none;flex-wrap:wrap}
+        .nav-links a,.nav-links button{text-decoration:none;color:var(--text-secondary);padding:9px 15px;border-radius:var(--radius-sm);font-size:.88rem;font-weight:500;transition:all var(--transition);cursor:pointer;border:none;background:none;font-family:var(--font-sans);white-space:nowrap}
+        .nav-links a:hover,.nav-links button:hover{color:var(--text-primary);background:var(--bg-card-hover)}
+        .nav-links .btn-nav{background:var(--gradient-1);color:#fff;font-weight:600;padding:9px 20px;border-radius:25px;box-shadow:0 4px 16px var(--accent-glow)}
+        .nav-links .btn-nav:hover{box-shadow:0 6px 24px var(--accent-glow);transform:translateY(-1px);color:#fff}
+        .nav-links .btn-back{border:1.5px solid var(--border-color);border-radius:25px;padding:8px 16px;font-weight:600;display:flex;align-items:center;gap:6px}
+        .theme-toggle{width:38px;height:38px;border-radius:50%;border:1px solid var(--border-color);background:var(--bg-card);cursor:pointer;font-size:1.1rem;display:flex;align-items:center;justify-content:center;transition:all var(--transition);color:var(--text-primary);flex-shrink:0}
+        .theme-toggle:hover{border-color:var(--accent);box-shadow:var(--shadow-glow)}
+        .hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:8px;background:none;border:none;z-index:1001}
+        .hamburger span{width:26px;height:2.5px;background:var(--text-primary);border-radius:3px;transition:all var(--transition)}
+        .hamburger.active span:nth-child(1){transform:rotate(45deg) translate(5px,5px)}.hamburger.active span:nth-child(2){opacity:0}.hamburger.active span:nth-child(3){transform:rotate(-45deg) translate(5px,-5px)}
+        .hero{background:var(--gradient-hero);padding:80px 32px 100px;text-align:center;position:relative;overflow:hidden}
+        .hero-content{max-width:750px;margin:0 auto;position:relative;z-index:1}
+        .hero h1{font-size:clamp(2.2rem,5vw,3.6rem);font-weight:800;letter-spacing:-1.5px;line-height:1.15;margin-bottom:20px}
+        .hero h1 .highlight{background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .hero p{font-size:1.15rem;color:var(--text-secondary);max-width:550px;margin:0 auto 32px;line-height:1.7}
+        .btn-hero{display:inline-flex;align-items:center;gap:8px;padding:15px 36px;background:var(--gradient-1);color:#fff;font-weight:700;font-size:1.05rem;border-radius:30px;text-decoration:none;cursor:pointer;border:none;box-shadow:0 8px 30px var(--accent-glow);transition:all var(--transition);font-family:var(--font-sans);margin:6px}
+        .btn-hero:hover{transform:translateY(-3px);box-shadow:0 14px 40px rgba(0,180,216,0.4)}
+        .btn-hero-outline{background:transparent;border:2px solid var(--accent);color:var(--accent-light);box-shadow:none}
+        .btn-hero-outline:hover{background:var(--accent-glow);box-shadow:0 8px 30px var(--accent-glow)}
+        .btn-hero svg{width:20px;height:20px;fill:currentColor}
+        .section{padding:80px 32px;max-width:1100px;margin:0 auto}
+        .section h2{font-size:2rem;font-weight:700;text-align:center;margin-bottom:12px}
+        .section .subtitle{text-align:center;color:var(--text-secondary);margin-bottom:48px}
+        .features-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+        .feature-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:28px;transition:all var(--transition);display:flex;flex-direction:column;gap:12px}
+        .feature-card:hover{border-color:var(--accent);box-shadow:var(--shadow-glow);transform:translateY(-4px)}
+        .feature-card svg{width:36px;height:36px;fill:var(--accent);flex-shrink:0}
+        .feature-card h3{font-size:1.15rem;font-weight:700;letter-spacing:-.3px}
+        .feature-card p{color:var(--text-secondary);font-size:.9rem;line-height:1.6}
+        .auth-container{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:var(--bg-primary)}
+        .auth-card{background:var(--glass-bg);border:1px solid var(--glass-border);border-radius:var(--radius-xl);padding:40px 32px;width:100%;max-width:440px;backdrop-filter:blur(var(--glass-blur));-webkit-backdrop-filter:blur(var(--glass-blur));box-shadow:var(--shadow-lg)}
+        .auth-card h2{font-size:1.6rem;font-weight:700;text-align:center;margin-bottom:20px}
+        .form-group{margin-bottom:18px}.form-group label{display:flex;align-items:center;gap:6px;font-size:.82rem;font-weight:600;margin-bottom:6px;color:var(--text-secondary);text-transform:uppercase}
+        .form-group label svg{width:16px;height:16px;fill:var(--text-secondary)}
+        .form-group input,.form-group select{width:100%;padding:13px 16px;border-radius:var(--radius-md);border:1.5px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font-size:.95rem;font-family:var(--font-sans);transition:all var(--transition);outline:none}
+        .form-group input:focus,.form-group select:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-glow)}
+        .btn-full{width:100%;padding:14px;background:var(--gradient-1);color:#fff;font-weight:700;font-size:1rem;border:none;border-radius:28px;cursor:pointer;box-shadow:0 6px 20px var(--accent-glow);transition:all var(--transition);font-family:var(--font-sans);display:flex;align-items:center;justify-content:center;gap:8px}
+        .btn-full:hover{transform:translateY(-2px);box-shadow:0 10px 28px rgba(0,180,216,.4)}
+        .btn-outline-full{width:100%;padding:13px;background:transparent;border:1.5px solid var(--border-color);color:var(--text-primary);font-weight:600;font-size:.95rem;border-radius:28px;cursor:pointer;transition:all var(--transition);font-family:var(--font-sans);margin-top:8px;display:flex;align-items:center;justify-content:center;gap:8px}
+        .btn-outline-full:hover{border-color:var(--accent);background:var(--bg-card-hover)}
+        .auth-link{text-align:center;margin-top:18px;font-size:.88rem;color:var(--text-secondary)}.auth-link a{color:var(--accent-light);text-decoration:none;font-weight:600;cursor:pointer}
+        .dashboard-layout{display:flex;min-height:100vh;position:relative}
+        .sidebar{width:260px;background:var(--bg-sidebar);border-right:1px solid var(--border-color);padding:20px 16px;display:flex;flex-direction:column;gap:6px;position:fixed;top:0;left:0;height:100vh;z-index:999;box-shadow:var(--shadow-lg);transform:translateX(-100%);transition:transform var(--transition-slow)}
+        .sidebar.open{transform:translateX(0)}
+        .sidebar a,.sidebar button{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:var(--radius-md);text-decoration:none;color:var(--text-secondary);font-size:.9rem;font-weight:500;cursor:pointer;border:none;background:none;width:100%;text-align:left;font-family:var(--font-sans)}
+        .sidebar a svg,.sidebar button svg{width:20px;height:20px;fill:currentColor;flex-shrink:0}
+        .sidebar a:hover,.sidebar button:hover{background:var(--bg-card-hover);color:var(--text-primary)}
+        .sidebar a.active,.sidebar button.active{background:var(--accent-glow);color:var(--accent-light);font-weight:700}
+        .sidebar-brand{font-weight:800;font-size:1.1rem;letter-spacing:-.5px;padding:8px 14px 20px;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;cursor:pointer}
+        .main-content{flex:1;padding:28px 20px;overflow-y:auto;max-height:100vh;margin-left:0;transition:margin-left var(--transition-slow);padding-bottom:calc(var(--bottom-nav-height) + 24px)}
+        .sidebar-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:998;display:none}.sidebar-overlay.active{display:block}
+        .cards-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px;margin-bottom:28px}
+        .info-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:22px;transition:all var(--transition)}
+        .info-card:hover{box-shadow:var(--shadow-md);border-color:var(--accent)}
+        .info-card .card-label{font-size:.78rem;text-transform:uppercase;color:var(--text-tertiary);letter-spacing:.5px;margin-bottom:6px}
+        .info-card .card-value{font-size:1.8rem;font-weight:800;letter-spacing:-1px;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+        .info-card .card-sub{font-size:.82rem;color:var(--text-tertiary);margin-top:4px}
+        .table-container{overflow-x:auto;border-radius:var(--radius-lg);border:1px solid var(--border-color);background:var(--bg-card)}
+        table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{padding:14px 16px;text-align:left;border-bottom:1px solid var(--border-color)}
+        th{font-weight:700;color:var(--text-secondary);font-size:.78rem;text-transform:uppercase;letter-spacing:.5px;background:var(--bg-card-hover)}
+        .badge{display:inline-block;padding:5px 12px;border-radius:20px;font-size:.75rem;font-weight:600}
+        .badge.waiting{background:rgba(251,191,36,.2);color:#fbbf24}.badge.active{background:rgba(34,197,94,.2);color:#22c55e}.badge.done{background:rgba(107,125,149,.2);color:#6b7d95}
+        .search-wrapper{position:relative;margin-bottom:20px}.search-wrapper input{width:100%;padding:14px 18px 14px 44px;border-radius:var(--radius-md);border:1.5px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font-size:.95rem;font-family:var(--font-sans);outline:none}
+        .search-wrapper svg{position:absolute;left:16px;top:50%;transform:translateY(-50%);width:18px;height:18px;fill:var(--text-tertiary)}
+        .fila-status-card{background:var(--bg-card);border:2px solid var(--accent);border-radius:var(--radius-xl);padding:32px;text-align:center;box-shadow:var(--shadow-glow);margin-bottom:24px}
+        .fila-number{font-size:5rem;font-weight:900;letter-spacing:-3px;background:var(--gradient-1);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1}
+        .fila-info-row{display:flex;justify-content:center;gap:32px;flex-wrap:wrap;margin-top:16px}
+        .fila-info-item{text-align:center}.fila-info-item .val{font-size:1.5rem;font-weight:700}.fila-info-item .lbl{font-size:.78rem;color:var(--text-tertiary)}
+        .pulse-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#22c55e;animation:pulse-dot-anim 1.5s infinite;margin-right:6px}
+        @keyframes pulse-dot-anim{0%,100%{box-shadow:0 0 0 0 rgba(34,197,94,.6)}50%{box-shadow:0 0 0 14px rgba(34,197,94,0)}}
+        .inst-card{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:20px 24px;cursor:pointer;transition:all var(--transition);display:flex;align-items:center;gap:16px;margin-bottom:8px}
+        .inst-card:hover{border-color:var(--accent);box-shadow:var(--shadow-glow);transform:translateY(-2px)}
+        .inst-card svg{width:28px;height:28px;fill:var(--accent);flex-shrink:0}
+        .inst-info h4{font-weight:700;font-size:1rem}.inst-info span{font-size:.8rem;color:var(--text-tertiary)}
+        .inst-arrow{margin-left:auto;color:var(--accent);font-size:1.3rem}
+        .admin-header{background:var(--bg-card);border:1px solid var(--border-color);border-radius:var(--radius-lg);padding:16px 20px;margin-bottom:20px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+        .admin-header .inst-badge{background:var(--accent-glow);color:var(--accent-light);padding:6px 14px;border-radius:20px;font-weight:700;font-size:.85rem}
+        .alert{display:flex;align-items:center;gap:8px;padding:14px 18px;border-radius:var(--radius-md);margin-bottom:16px;font-size:.9rem}
+        .alert-warning{background:rgba(251,191,36,.15);color:#fbbf24;border:1px solid rgba(251,191,36,.3)}
+        .alert-info{background:rgba(0,180,216,.15);color:var(--accent-light);border:1px solid rgba(0,180,216,.3)}
+        .alert svg{width:20px;height:20px;fill:currentColor;flex-shrink:0}
+        .bottom-nav{display:none;position:fixed;bottom:0;left:0;right:0;height:var(--bottom-nav-height);background:var(--bg-secondary);border-top:1px solid var(--border-color);z-index:1000;padding:0 12px;justify-content:space-around;align-items:center}
+        .bottom-nav button{background:none;border:none;color:var(--text-tertiary);display:flex;flex-direction:column;align-items:center;font-size:.7rem;cursor:pointer;padding:8px 6px;gap:4px;min-width:60px;font-family:var(--font-sans)}
+        .bottom-nav button svg{width:22px;height:22px;fill:currentColor}
+        .bottom-nav button.active{color:var(--accent-light);font-weight:700}
+        .capacity-row{display:flex;align-items:center;gap:12px;margin-top:12px;flex-wrap:wrap}
+        .capacity-row input{width:80px;padding:10px;border-radius:8px;border:1.5px solid var(--border-color);background:var(--bg-input);color:var(--text-primary);font-size:.9rem;text-align:center}
+        @media(min-width:769px){.sidebar{position:sticky;transform:translateX(0);box-shadow:none}.main-content{margin-left:0;padding-bottom:28px}.bottom-nav{display:none!important}.sidebar-overlay{display:none!important}.hamburger.sidebar-hamburger{display:none}}
+        @media(max-width:768px){.navbar{padding:10px 14px}.nav-links{position:fixed;top:0;right:-100%;width:75%;max-width:320px;height:100vh;background:var(--bg-sidebar);flex-direction:column;padding:80px 20px 20px;gap:4px;transition:right var(--transition-slow);box-shadow:var(--shadow-lg);z-index:999;border-left:1px solid var(--border-color)}.nav-links.open{right:0}.hamburger{display:flex}.main-content{padding:16px;padding-bottom:calc(var(--bottom-nav-height) + 16px)}.hero{padding:50px 16px 60px}.section{padding:50px 16px}.cards-row{grid-template-columns:1fr 1fr}.fila-number{font-size:3.5rem}#toast-container{right:8px;top:8px;left:8px}.toast{min-width:auto;max-width:100%}.bottom-nav{display:flex}.auth-card{padding:24px 18px}.fila-info-row{gap:16px}}
+        @media(max-width:480px){.cards-row{grid-template-columns:1fr}.hero h1{font-size:1.7rem}}
+    </style>
+</head>
+<body>
+    <div id="loading-screen"><div class="loader-logo">SEM FILAS 🇦🇴</div><div class="loader-spinner"></div></div>
+    <div id="toast-container"></div>
+    <div class="modal-overlay" id="global-modal"><div class="modal"><button class="modal-close" onclick="closeModal()">&times;</button><div id="modal-body"></div></div></div>
+    <div class="sidebar-overlay" id="sidebar-overlay" onclick="closeSidebar()"></div>
+
+    <!-- SVG ICONS -->
+    <svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+        <symbol id="ic-ticket" viewBox="0 0 24 24"><path d="M15.58 16.8L12 14.5l-3.58 2.3 1.08-4.12L6 10.5l4.25-.26L12 6l1.75 4.24L18 10.5l-3.5 2.18 1.08 4.12zM12 2a10 10 0 1010 10A10 10 0 0012 2z"/></symbol>
+        <symbol id="ic-clock" viewBox="0 0 24 24"><path d="M12 2a10 10 0 1010 10A10 10 0 0012 2zm0 18a8 8 0 118-8 8 8 0 01-8 8zm1-13h-2v6l5.25 3.15.75-1.23-4-2.37V7z"/></symbol>
+        <symbol id="ic-building" viewBox="0 0 24 24"><path d="M17 11h-2v2h2v-2zm0-4h-2v2h2V7zm-4 8h2v-2h-2v2zm0-8h2V5h-2v2zm-8 8h2v-2H5v2zm0-4h2V9H5v2zm0-4h2V5H5v2zm14-2h-2V1H3v22h16V3z"/></symbol>
+        <symbol id="ic-user" viewBox="0 0 24 24"><path d="M12 12a5 5 0 10-5-5 5 5 0 005 5zm0 2c-3.33 0-10 1.67-10 5v1h20v-1c0-3.33-6.67-5-10-5z"/></symbol>
+        <symbol id="ic-logout" viewBox="0 0 24 24"><path d="M16 13v-2H7V8l-5 4 5 4v-3h9zm-2 7H5a2 2 0 01-2-2v-3h2v3h10v-4h2v3a2 2 0 01-2 2h1z"/></symbol>
+        <symbol id="ic-history" viewBox="0 0 24 24"><path d="M13 3a9 9 0 00-9 9H1l3.89 3.89.07.14L9 12H6a7 7 0 017-7 7 7 0 017 7 7 7 0 01-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42A8.954 8.954 0 0013 21a9 9 0 000-18zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></symbol>
+        <symbol id="ic-search" viewBox="0 0 24 24"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0016 9.5 6.5 6.5 0 109.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></symbol>
+        <symbol id="ic-shield" viewBox="0 0 24 24"><path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm0 10.99h7c-.53 4.12-3.28 7.79-7 8.94V12H5V6.3l7-3.11v8.8z"/></symbol>
+        <symbol id="ic-calendar" viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19a2 2 0 002 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7v-5z"/></symbol>
+        <symbol id="ic-chevron" viewBox="0 0 24 24"><path d="M8.59 16.59L13.17 12 8.59 7.41 10 6l6 6-6 6-1.41-1.41z"/></symbol>
+        <symbol id="ic-warning" viewBox="0 0 24 24"><path d="M1 21h22L12 2 1 21zm12-3h-2v-2h2v2zm0-4h-2v-4h2v4z"/></symbol>
+        <symbol id="ic-refresh" viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0012 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0112 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></symbol>
+    </svg>
+
+    <!-- LANDING -->
+    <div class="page active" id="page-landing">
+        <nav class="navbar"><div class="navbar-brand" onclick="navigateTo('landing')">🏥 SEM FILAS</div><ul class="nav-links" id="nav-links"><li><a href="#" onclick="navigateTo('landing')">Início</a></li><li><a href="#features">Funcionalidades</a></li><li><a href="#" onclick="navigateTo('login')">Entrar</a></li><li><a href="#" class="btn-nav" onclick="navigateTo('cadastro')">Criar Conta</a></li><li><button class="theme-toggle" onclick="toggleTheme()">🌓</button></li></ul><button class="hamburger" onclick="toggleMobileMenu()"><span></span><span></span><span></span></button></nav>
+        <section class="hero"><div class="hero-content"><h1>Elimine as <span class="highlight">filas físicas</span> em Angola</h1><p>Agende o seu atendimento com até 2 dias de antecedência ou entre na fila agora mesmo.</p><button class="btn-hero" onclick="navigateTo('fila')"><svg><use href="#ic-ticket"/></svg> Entrar na Fila</button><button class="btn-hero btn-hero-outline" onclick="navigateTo('admin-select')"><svg><use href="#ic-shield"/></svg> Administração</button></div></section>
+        <section class="section" id="features"><h2>Como Funciona</h2><div class="features-grid"><div class="feature-card"><svg><use href="#ic-building"/></svg><h3>Escolha o Sector</h3><p>Pesquise a instituição e selecione o sector de atendimento.</p></div><div class="feature-card"><svg><use href="#ic-calendar"/></svg><h3>Agende com Antecedência</h3><p>Marque para hoje, amanhã ou depois, conforme a disponibilidade de vagas.</p></div><div class="feature-card"><svg><use href="#ic-ticket"/></svg><h3>Receba a Senha</h3><p>Senha digital com prefixo do sector (ex.: CG-042).</p></div><div class="feature-card"><svg><use href="#ic-shield"/></svg><h3>Gestão por Sector</h3><p>Administradores controlam a capacidade diária e as chamadas.</p></div></div></section>
+        <footer style="text-align:center;padding:32px;border-top:1px solid var(--border-color);color:var(--text-tertiary);font-size:.85rem">&copy; 2026 SEM FILAS ANGOLA. 🇦🇴</footer>
+    </div>
+
+    <!-- LOGIN -->
+    <div class="page" id="page-login"><div class="auth-container"><div class="auth-card"><h2>Bem-vindo</h2><form id="login-form"><div class="form-group"><label><svg><use href="#ic-user"/></svg> Email</label><input type="email" id="login-email" placeholder="seu@email.com" required></div><div class="form-group"><label><svg><use href="#ic-shield"/></svg> Senha</label><input type="password" id="login-senha" placeholder="••••••" required></div><button type="submit" class="btn-full">Entrar</button></form><p class="auth-link"><a onclick="navigateTo('cadastro')">Criar conta</a> | <a onclick="navigateTo('landing')">← Início</a></p></div></div></div>
+
+    <!-- CADASTRO -->
+    <div class="page" id="page-cadastro"><div class="auth-container"><div class="auth-card"><h2>Criar Conta</h2><form id="cadastro-form"><div class="form-group"><label><svg><use href="#ic-user"/></svg> Nome</label><input type="text" id="cad-nome" required></div><div class="form-group"><label>📞 Telefone</label><input type="tel" id="cad-telefone" required></div><div class="form-group"><label>📧 Email</label><input type="email" id="cad-email" required></div><div class="form-group"><label>🔒 Senha</label><input type="password" id="cad-senha" required></div><button type="submit" class="btn-full">Criar Conta</button></form><p class="auth-link"><a onclick="navigateTo('login')">Já tem conta?</a> | <a onclick="navigateTo('landing')">← Início</a></p></div></div></div>
+
+    <!-- FILA + HISTÓRICO -->
+    <div class="page" id="page-fila">
+        <div class="dashboard-layout">
+            <aside class="sidebar" id="fila-sidebar">
+                <div class="sidebar-brand" onclick="navigateTo('landing')">🏥 SEM FILAS</div>
+                <a class="active" onclick="switchFilaTab('fila');closeSidebar()"><svg><use href="#ic-ticket"/></svg> Minha Fila</a>
+                <a onclick="switchFilaTab('historico');closeSidebar()"><svg><use href="#ic-history"/></svg> Histórico</a>
+                <button class="theme-toggle" onclick="toggleTheme()" style="margin:10px 0;width:100%;justify-content:center">🌓 Tema</button>
+                <a onclick="logoutUser();closeSidebar()" style="color:var(--accent-light);"><svg><use href="#ic-logout"/></svg> Sair</a>
+            </aside>
+            <main class="main-content">
+                <button class="hamburger sidebar-hamburger" onclick="toggleFilaSidebar()" style="margin-bottom:16px;"><span></span><span></span><span></span></button>
+                <div id="tab-fila-content">
+                    <h1>🎫 Minha Fila</h1>
+                    <div class="fila-status-card">
+                        <p style="color:var(--text-tertiary);">A SUA SENHA</p>
+                        <div class="fila-number" id="fila-senha-num">---</div>
+                        <div class="fila-info-row">
+                            <div class="fila-info-item"><div class="val" id="fila-pessoas-frente">-</div><div class="lbl">Pessoas à frente</div></div>
+                            <div class="fila-info-item"><div class="val" id="fila-tempo-est">-</div><div class="lbl">Tempo estimado</div></div>
+                            <div class="fila-info-item"><div class="val" id="fila-estado"><span>Inactivo</span></div><div class="lbl">Estado</div></div>
+                        </div>
+                        <p id="fila-inst-selecionada" style="margin-top:12px;font-size:0.85rem;color:var(--text-tertiary);"></p>
+                    </div>
+                    <div class="search-wrapper"><svg><use href="#ic-search"/></svg><input type="text" id="fila-search-inst" placeholder="Pesquisar instituição..."></div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;" class="cards-row">
+                        <div class="form-group"><label>Instituição</label><select id="fila-instituicao"><option value="">Selecione...</option></select></div>
+                        <div class="form-group"><label>Sector</label><select id="fila-sector"><option value="">Primeiro a instituição</option></select></div>
+                    </div>
+                    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px;" class="cards-row">
+                        <div class="form-group"><label><svg style="width:14px;height:14px"><use href="#ic-calendar"/></svg> Data</label><input type="date" id="fila-data" onchange="verificarDisponibilidade()"></div>
+                        <div class="form-group"><label>Serviço</label><select id="fila-servico"><option value="">Primeiro o sector</option></select></div>
+                    </div>
+                    <div id="disponibilidade-info"></div>
+                    <button class="btn-full" style="width:auto;margin-top:12px;" onclick="gerarSenha()"><svg style="width:18px;height:18px"><use href="#ic-ticket"/></svg> Gerar Senha</button>
+                    <button class="btn-outline-full" style="width:auto;margin-left:10px;" onclick="cancelarFila()">❌ Cancelar</button>
+                </div>
+                <div id="tab-historico-content" style="display:none;">
+                    <h1>📋 Histórico</h1>
+                    <div class="table-container"><table><thead><tr><th>Senha</th><th>Instituição</th><th>Sector</th><th>Serviço</th><th>Data</th><th>Estado</th></tr></thead><tbody id="historico-tbody"></tbody></table></div>
+                </div>
+            </main>
+        </div>
+        <nav class="bottom-nav" id="bottom-nav">
+            <button class="active" id="bottom-nav-fila" onclick="switchFilaTab('fila')"><svg><use href="#ic-ticket"/></svg> Fila</button>
+            <button id="bottom-nav-historico" onclick="switchFilaTab('historico')"><svg><use href="#ic-history"/></svg> Histórico</button>
+            <button onclick="logoutUser()"><svg><use href="#ic-logout"/></svg> Sair</button>
+            <button onclick="toggleTheme()"><svg style="width:20px;height:20px"><circle cx="12" cy="12" r="5" fill="none" stroke="currentColor" stroke-width="2"/></svg> Tema</button>
+        </nav>
+    </div>
+
+    <!-- ADMIN SELECT -->
+    <div class="page" id="page-admin-select">
+        <nav class="navbar"><div class="navbar-brand" onclick="navigateTo('landing')">🏥 SEM FILAS</div><ul class="nav-links" id="nav-links-admin-select"><li><button class="btn-back" onclick="navigateTo('landing')">← Início</button></li><li><button class="theme-toggle" onclick="toggleTheme()">🌓</button></li></ul><button class="hamburger" onclick="toggleMobileMenuAdminSelect()"><span></span><span></span><span></span></button></nav>
+        <div style="max-width:800px;margin:0 auto;padding:28px 20px;"><h1>⚙️ Painel Administrativo</h1><p style="color:var(--text-secondary);margin-bottom:20px;">Selecione a instituição e sector.</p><div class="search-wrapper"><svg><use href="#ic-search"/></svg><input type="text" id="admin-search-inst" placeholder="Pesquisar..."></div><div id="admin-inst-list" style="max-height:60vh;overflow-y:auto;"></div></div>
+    </div>
+
+    <!-- ADMIN PANEL -->
+    <div class="page" id="page-admin-panel">
+        <nav class="navbar"><div class="navbar-brand" onclick="navigateTo('landing')">🏥 SEM FILAS</div><ul class="nav-links" id="nav-links-admin-panel"><li><button class="btn-back" onclick="navigateTo('admin-select')">← Escolher Outra</button></li><li><a href="#" onclick="navigateTo('landing')">🏠 Início</a></li><li><button class="theme-toggle" onclick="toggleTheme()">🌓</button></li></ul><button class="hamburger" onclick="toggleMobileMenuAdminPanel()"><span></span><span></span><span></span></button></nav>
+        <div style="max-width:1000px;margin:0 auto;padding:28px 20px;">
+            <div class="admin-header"><span style="font-size:2rem;">🏢</span><div><h1 style="margin:0;font-size:1.4rem;" id="admin-inst-nome">Instituição</h1><span id="admin-sector-nome" style="color:var(--text-tertiary);"></span></div><span class="inst-badge">Painel Admin</span></div>
+            <div class="cards-row">
+                <div class="info-card"><div class="card-label">Em Espera Hoje</div><div class="card-value" id="admin-filas-ativas">0</div></div>
+                <div class="info-card"><div class="card-label">Atendidos Hoje</div><div class="card-value" id="admin-atendimentos-hoje">0</div></div>
+                <div class="info-card"><div class="card-label">Capacidade Diária</div><div class="card-value" id="admin-capacity-display">20</div></div>
+            </div>
+            <div class="capacity-row" style="margin-bottom:16px;">
+                <label style="color:var(--text-secondary);font-size:0.85rem;font-weight:600">Definir capacidade:</label>
+                <input type="number" id="admin-capacity-input" value="20" min="1" max="500">
+                <button class="btn-full" style="width:auto;padding:10px 20px;font-size:0.85rem" onclick="atualizarCapacidade()"><svg style="width:14px;height:14px"><use href="#ic-refresh"/></svg> Actualizar</button>
+            </div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:20px;"><button class="btn-full" style="width:auto;" onclick="chamarProximoAdmin()">📢 Chamar Próximo</button><button class="btn-outline-full" style="width:auto;" onclick="encerrarAtendimentoAdmin()">✅ Encerrar</button><button class="btn-outline-full" style="width:auto;" onclick="resetarFilaAdmin()">🔄 Resetar</button></div>
+            <div class="table-container"><table><thead><tr><th>Senha</th><th>Utente</th><th>Serviço</th><th>Data</th><th>Estado</th><th>Acção</th></tr></thead><tbody id="admin-tabela-body"></tbody></table></div>
+        </div>
+    </div>
+
+    <script>
+        (function() {
+            const INSTITUICOES = [
+                { nome: "Hospital Geral de Luanda", bairro: "Cidade Alta", cidade: "Luanda", endereco: "Av. Deolinda Rodrigues", sectores: [
+                    { nome: "Consulta Geral", servicos: ["Triagem", "Consulta de Rotina"], adminPass: "cg123", capacidade: 25 },
+                    { nome: "Urgência", servicos: ["Emergência Adulto", "Emergência Pediátrica"], adminPass: "urg456", capacidade: 15 },
+                    { nome: "Laboratório", servicos: ["Colheita de Sangue", "Entrega de Exames"], adminPass: "lab789", capacidade: 30 }
+                ]},
+                { nome: "Banco BAI", bairro: "Talatona", cidade: "Luanda", endereco: "Av. Talatona", sectores: [
+                    { nome: "Atendimento Geral", servicos: ["Depósito", "Levantamento", "Transferência", "Abertura de Conta"], adminPass: "bai2024", capacidade: 40 }
+                ]},
+                { nome: "Repartição Fiscal de Luanda", bairro: "Ingombota", cidade: "Luanda", endereco: "Largo do Ambiente", sectores: [
+                    { nome: "Documentos", servicos: ["Emissão de Documentos", "Certidão"], adminPass: "rf001", capacidade: 20 },
+                    { nome: "Pagamentos", servicos: ["Pagamento de Taxas"], adminPass: "rf002", capacidade: 15 }
+                ]},
+                { nome: "Conservatória do Registo Civil", bairro: "Cidade Alta", cidade: "Luanda", endereco: "Rua da Alfândega", sectores: [
+                    { nome: "Registo Civil", servicos: ["Registo de Nascimento", "Emissão de BI", "Certidão de Óbito"], adminPass: "crc2024", capacidade: 25 }
+                ]}
+            ];
+            function instLabel(i) { return i.nome+' — '+i.bairro+', '+i.cidade; }
+
+            const APP = {
+                currentUser: null, userTickets: [], currentTicket: null, timerInterval: null,
+                adminInst: null, adminSector: null, adminFila: [], adminAuth: false, adminCapacidade: 20
+            };
+
+            function loadState() {
+                const s=localStorage.getItem('semfilas_user2');
+                if(s){ const d=JSON.parse(s); APP.currentUser=d.user; APP.userTickets=d.tickets||[]; APP.currentTicket=d.currentTicket; if(APP.currentTicket&&APP.currentTicket.status==='waiting') startFilaTimer(); }
+                const ac=localStorage.getItem('semfilas_capacidades');
+                if(ac){ const caps=JSON.parse(ac); INSTITUICOES.forEach(i=>i.sectores.forEach(s=>{ if(caps[s.nome]) s.capacidade=caps[s.nome]; })); }
+            }
+            function saveState() { localStorage.setItem('semfilas_user2',JSON.stringify({user:APP.currentUser,tickets:APP.userTickets,currentTicket:APP.currentTicket})); }
+            function saveCapacidades() { const caps={}; INSTITUICOES.forEach(i=>i.sectores.forEach(s=>caps[s.nome]=s.capacidade)); localStorage.setItem('semfilas_capacidades',JSON.stringify(caps)); }
+            loadState();
+
+            const $=id=>document.getElementById(id);
+            window.addEventListener('load',()=>{
+                setTimeout(()=>$('loading-screen').classList.add('hidden'),600);
+                popularInstituicoes();
+                popularAdminList(INSTITUICOES);
+                setupEvents();
+                renderHistorico();
+                atualizarFilaUI();
+                setDateConstraints();
+            });
+
+            function setDateConstraints() {
+                const hoje = new Date();
+                const max = new Date(hoje);
+                max.setDate(hoje.getDate() + 2);
+                const input = $('fila-data');
+                if (input) {
+                    input.min = hoje.toISOString().slice(0, 10);
+                    input.max = max.toISOString().slice(0, 10);
+                    input.value = hoje.toISOString().slice(0, 10);
+                }
+            }
+
+            window.toggleTheme=function(){
+                const h=document.documentElement;
+                const n=h.getAttribute('data-theme')==='dark'?'light':'dark';
+                h.setAttribute('data-theme',n);
+                localStorage.setItem('semfilas-theme',n);
+                document.querySelectorAll('.theme-toggle').forEach(b=>b.textContent=n==='dark'?'☀️':'🌙');
+            };
+            (function(){
+                const s=localStorage.getItem('semfilas-theme');
+                if(s) document.documentElement.setAttribute('data-theme',s);
+                document.querySelectorAll('.theme-toggle').forEach(b=>b.textContent=(s||'dark')==='dark'?'☀️':'🌙');
+            })();
+
+            window.navigateTo=function(p){
+                document.querySelectorAll('.page').forEach(pg=>pg.classList.remove('active'));
+                const t=$('page-'+p);
+                if(t){ t.classList.add('active'); APP.currentPage=p; t.style.animation='none'; t.offsetHeight; t.style.animation='fadeSlideIn 0.45s cubic-bezier(0.4,0,0.2,1)'; }
+                document.querySelectorAll('.nav-links').forEach(n=>n.classList.remove('open'));
+                document.querySelectorAll('.hamburger').forEach(h=>h.classList.remove('active'));
+                closeSidebar();
+                window.scrollTo({top:0,behavior:'smooth'});
+                if(p==='fila'){ popularInstituicoes(); atualizarFilaUI(); setDateConstraints(); }
+                if(p==='admin-select') popularAdminList(INSTITUICOES);
+                if(p==='admin-panel'&&!APP.adminAuth){ navigateTo('admin-select'); showToast('Acesso negado.','error'); }
+                if(p==='admin-panel'&&APP.adminAuth) atualizarAdminUI();
+            };
+
+            window.toggleMobileMenu=()=>{ $('nav-links').classList.toggle('open'); };
+            window.toggleMobileMenuAdminSelect=()=>{ $('nav-links-admin-select').classList.toggle('open'); };
+            window.toggleMobileMenuAdminPanel=()=>{ $('nav-links-admin-panel').classList.toggle('open'); };
+            window.toggleFilaSidebar=()=>{ $('fila-sidebar').classList.toggle('open'); $('sidebar-overlay').classList.toggle('active'); };
+            window.closeSidebar=()=>{ $('fila-sidebar').classList.remove('open'); $('sidebar-overlay').classList.remove('active'); };
+            $('sidebar-overlay').addEventListener('click',closeSidebar);
+
+            window.showToast=(m,t='info')=>{
+                const el=document.createElement('div'); el.className='toast '+t;
+                el.innerHTML=`<span class="toast-icon">${{success:'✅',error:'❌',info:'ℹ️'}[t]||'ℹ️'}</span> ${m}`;
+                $('toast-container').appendChild(el);
+                setTimeout(()=>{ el.classList.add('removing'); el.addEventListener('animationend',()=>el.remove()); },3000);
+            };
+            window.openModal=h=>{ $('modal-body').innerHTML=h; $('global-modal').classList.add('active'); };
+            window.closeModal=()=>$('global-modal').classList.remove('active');
+            $('global-modal').addEventListener('click',e=>{ if(e.target===$('global-modal')) closeModal(); });
+
+            window.logoutUser=()=>{
+                APP.currentUser=null; APP.userTickets=[]; APP.currentTicket=null; stopFilaTimer(); saveState();
+                navigateTo('landing'); showToast('Sessão terminada.','success');
+            };
+            function realizarLogin(email){ APP.currentUser={id:Date.now(),nome:email.split('@')[0],email}; APP.userTickets=[]; APP.currentTicket=null; saveState(); }
+
+            function popularInstituicoes(lista=INSTITUICOES){
+                const sel=$('fila-instituicao'); if(!sel) return;
+                sel.innerHTML='<option value="">Selecione uma instituição...</option>';
+                lista.forEach(i=>{ const o=document.createElement('option'); o.value=instLabel(i); o.textContent=instLabel(i); sel.appendChild(o); });
+                resetSectorEServico();
+            }
+            function resetSectorEServico(){
+                const sec=$('fila-sector'); if(sec){ sec.innerHTML='<option value="">Primeiro a instituição</option>'; sec.disabled=true; }
+                const serv=$('fila-servico'); if(serv){ serv.innerHTML='<option value="">Primeiro o sector</option>'; serv.disabled=true; }
+                const disp=$('disponibilidade-info'); if(disp) disp.innerHTML='';
+            }
+            function popularSectores(instLabelVal){
+                const sec=$('fila-sector'); if(!sec) return;
+                const inst=INSTITUICOES.find(i=>instLabel(i)===instLabelVal);
+                sec.innerHTML='<option value="">Selecione o sector...</option>';
+                if(inst){ inst.sectores.forEach(s=>{ const o=document.createElement('option'); o.value=s.nome; o.textContent=s.nome; sec.appendChild(o); }); sec.disabled=false; }
+                else sec.disabled=true;
+                $('fila-servico').innerHTML='<option value="">Primeiro o sector</option>'; $('fila-servico').disabled=true;
+                $('disponibilidade-info').innerHTML='';
+            }
+            function popularServicos(instLabelVal,sectorNome){
+                const serv=$('fila-servico'); if(!serv) return;
+                const inst=INSTITUICOES.find(i=>instLabel(i)===instLabelVal);
+                if(!inst) return;
+                const sector=inst.sectores.find(s=>s.nome===sectorNome);
+                serv.innerHTML='<option value="">Selecione o serviço...</option>';
+                if(sector){ sector.servicos.forEach(s=>{ const o=document.createElement('option'); o.value=s; o.textContent=s; serv.appendChild(o); }); serv.disabled=false; }
+                else serv.disabled=true;
+                verificarDisponibilidade();
+            }
+
+            // NOVA FUNÇÃO: Verificar disponibilidade para a data selecionada
+            window.verificarDisponibilidade=function(){
+                const instLabelVal=$('fila-instituicao').value;
+                const sectorNome=$('fila-sector').value;
+                const data=$('fila-data').value;
+                const dispDiv=$('disponibilidade-info');
+                if(!instLabelVal||!sectorNome||!data){ if(dispDiv) dispDiv.innerHTML=''; return; }
+                const inst=INSTITUICOES.find(i=>instLabel(i)===instLabelVal);
+                if(!inst) return;
+                const sector=inst.sectores.find(s=>s.nome===sectorNome);
+                if(!sector) return;
+                const capacidade=sector.capacidade||20;
+                // Contar tickets para esta data neste sector
+                const ticketsNoDia=APP.userTickets.filter(t=>t.instLabel===instLabelVal&&t.sector===sectorNome&&t.data===data&&t.status!=='cancelled').length;
+                const vagas=capacidade-ticketsNoDia;
+                if(!dispDiv) return;
+                if(vagas>0){
+                    dispDiv.innerHTML=`<div class="alert alert-info"><svg><use href="#ic-calendar"/></svg> ${vagas} vaga(s) disponível(is) de ${capacidade} para ${data}. Pode agendar.</div>`;
+                } else {
+                    dispDiv.innerHTML=`<div class="alert alert-warning"><svg><use href="#ic-warning"/></svg> Vagas esgotadas para ${data}. Tente outro dia ou aguarde até amanhã.</div>`;
+                }
+            };
+
+            function setupEvents(){
+                const sf=$('fila-search-inst');
+                if(sf) sf.addEventListener('input',e=>{ const t=e.target.value.trim().toLowerCase(); popularInstituicoes(INSTITUICOES.filter(i=>instLabel(i).toLowerCase().includes(t))); });
+                const si=$('fila-instituicao');
+                if(si) si.addEventListener('change',function(){ if(this.value) popularSectores(this.value); else resetSectorEServico(); });
+                const ss=$('fila-sector');
+                if(ss) ss.addEventListener('change',function(){ const iv=$('fila-instituicao').value; if(iv&&this.value) popularServicos(iv,this.value); else{ $('fila-servico').innerHTML='<option value="">Primeiro o sector</option>'; $('fila-servico').disabled=true; $('disponibilidade-info').innerHTML=''; } });
+                const sa=$('admin-search-inst');
+                if(sa) sa.addEventListener('input',e=>{ const t=e.target.value.trim().toLowerCase(); popularAdminList(INSTITUICOES.filter(i=>instLabel(i).toLowerCase().includes(t)||i.sectores.some(s=>s.nome.toLowerCase().includes(t)))); });
+            }
+
+            // MODIFICADA: gerarSenha com verificação de disponibilidade
+            window.gerarSenha=function(){
+                if(!APP.currentUser){ showToast('Faça login primeiro.','error'); navigateTo('login'); return; }
+                const iv=$('fila-instituicao').value, sn=$('fila-sector').value, sv=$('fila-servico').value, data=$('fila-data').value;
+                if(!iv||!sn||!sv||!data){ showToast('Preencha todos os campos.','error'); return; }
+                // Validar data (hoje até 2 dias)
+                const hoje=new Date(); hoje.setHours(0,0,0,0);
+                const max=new Date(hoje); max.setDate(hoje.getDate()+2);
+                const selData=new Date(data+'T00:00:00');
+                if(selData<hoje||selData>max){ showToast('Data fora do intervalo permitido (hoje até 2 dias).','error'); return; }
+                const inst=INSTITUICOES.find(i=>instLabel(i)===iv);
+                const sector=inst.sectores.find(s=>s.nome===sn);
+                // Verificar capacidade
+                const capacidade=sector.capacidade||20;
+                const ticketsNoDia=APP.userTickets.filter(t=>t.instLabel===iv&&t.sector===sn&&t.data===data&&t.status!=='cancelled').length;
+                if(ticketsNoDia>=capacidade){ showToast('Vagas esgotadas para esta data. Tente outro dia.','error'); return; }
+                const prefixo=sector.nome.substring(0,2).toUpperCase();
+                const num=String(ticketsNoDia+1).padStart(3,'0');
+                const senha=prefixo+'-'+num;
+                const hojeStr=hoje.toISOString().slice(0,10);
+                const ticket={senha,instLabel:iv,sector:sn,servico:sv,data,posicao:data===hojeStr?Math.floor(Math.random()*10)+1:0,status:data===hojeStr?'waiting':'scheduled',created:new Date().toISOString()};
+                APP.currentTicket=ticket;
+                APP.userTickets.push(ticket);
+                saveState();
+                atualizarFilaUI();
+                if(data===hojeStr) startFilaTimer();
+                showToast('Senha '+senha+' '+(data===hojeStr?'gerada':'agendada para '+data)+'!','success');
+            };
+
+            window.cancelarFila=function(){
+                if(!APP.currentTicket){ showToast('Nenhuma fila activa.','info'); return; }
+                openModal(`<h2>Cancelar Fila</h2><p>Cancelar a senha <strong>${APP.currentTicket.senha}</strong>?</p><button class="btn-full" style="background:#ef4444;" onclick="confirmarCancelamento()">Sim</button><button class="btn-outline-full" onclick="closeModal()">Voltar</button>`);
+            };
+            window.confirmarCancelamento=function(){
+                if(APP.currentTicket){ APP.currentTicket.status='cancelled'; APP.userTickets=APP.userTickets.map(t=>t===APP.currentTicket?{...APP.currentTicket}:t); APP.currentTicket=null; stopFilaTimer(); saveState(); atualizarFilaUI(); renderHistorico(); closeModal(); showToast('Fila cancelada.','success'); }
+            };
+
+            function atualizarFilaUI(){
+                if(!APP.currentTicket||(APP.currentTicket.status!=='waiting'&&APP.currentTicket.status!=='scheduled')){
+                    $('fila-senha-num').textContent='---';
+                    $('fila-pessoas-frente').textContent='-';
+                    $('fila-tempo-est').textContent='-';
+                    $('fila-estado').innerHTML='<span style="color:var(--text-tertiary);">Inactivo</span>';
+                    $('fila-inst-selecionada').textContent='';
+                } else {
+                    const t=APP.currentTicket;
+                    $('fila-senha-num').textContent=t.senha;
+                    $('fila-pessoas-frente').textContent=t.status==='waiting'?t.posicao:'-';
+                    $('fila-tempo-est').textContent=t.status==='waiting'?'~'+(t.posicao*2)+' min':'Agendado';
+                    $('fila-estado').innerHTML=t.status==='waiting'?'<span class="pulse-dot"></span> Activo':'<span>📅 Agendado</span>';
+                    $('fila-inst-selecionada').textContent='🏢 '+t.instLabel+' | 🏥 '+t.sector+' | 🛎️ '+t.servico+' | 📅 '+t.data;
+                }
+            }
+            function startFilaTimer(){ stopFilaTimer(); APP.timerInterval=setInterval(()=>{ if(APP.currentTicket&&APP.currentTicket.status==='waiting'&&APP.currentTicket.posicao>0){ if(Math.random()<0.35){ APP.currentTicket.posicao=Math.max(0,APP.currentTicket.posicao-1); if(APP.currentTicket.posicao===0){ APP.currentTicket.status='called'; stopFilaTimer(); showToast('🔔 Chegou a sua vez!','success'); } saveState(); atualizarFilaUI(); } } },4000); }
+            function stopFilaTimer(){ if(APP.timerInterval){ clearInterval(APP.timerInterval); APP.timerInterval=null; } }
+
+            window.switchFilaTab=function(tab){
+                const filaTab=$('tab-fila-content'), histTab=$('tab-historico-content');
+                const btnFila=$('bottom-nav-fila'), btnHist=$('bottom-nav-historico');
+                if(tab==='fila'){ filaTab.style.display='block'; histTab.style.display='none'; if(btnFila) btnFila.classList.add('active'); if(btnHist) btnHist.classList.remove('active'); }
+                else { filaTab.style.display='none'; histTab.style.display='block'; if(btnFila) btnFila.classList.remove('active'); if(btnHist) btnHist.classList.add('active'); renderHistorico(); }
+            };
+            function renderHistorico(){
+                const tbody=$('historico-tbody'); if(!tbody) return;
+                const tickets=APP.userTickets.slice().reverse();
+                tbody.innerHTML=tickets.map(t=>`<tr><td><strong>${t.senha}</strong></td><td>${t.instLabel}</td><td>${t.sector}</td><td>${t.servico}</td><td>${t.data||'-'}</td><td><span class="badge ${t.status==='waiting'?'waiting':t.status==='scheduled'?'active':t.status==='called'?'active':'done'}">${t.status==='waiting'?'Aguardando':t.status==='scheduled'?'Agendado':t.status==='called'?'Chamado':'Finalizado'}</span></td></tr>`).join('')||'<tr><td colspan="6">Nenhum histórico.</td></tr>';
+            }
+
+            function popularAdminList(lista){
+                const c=$('admin-inst-list'); if(!c) return;
+                c.innerHTML=lista.map(i=>i.sectores.map(s=>`<div class="inst-card" onclick="solicitarAdminPassword('${instLabel(i).replace(/'/g,"\\'")}','${s.nome.replace(/'/g,"\\'")}')"><svg><use href="#ic-building"/></svg><div class="inst-info"><h4>${i.nome} — ${s.nome}</h4><span>📍 ${i.bairro}, ${i.cidade}</span></div><svg style="width:20px;height:20px;margin-left:auto;fill:var(--accent)"><use href="#ic-chevron"/></svg></div>`).join('')).join('');
+            }
+            window.solicitarAdminPassword=function(il, sn){
+                const i=INSTITUICOES.find(x=>instLabel(x)===il); const sec=i?.sectores.find(s=>s.nome===sn);
+                if(!sec) return;
+                openModal(`<h2>Acesso ao Painel</h2><p>${il} — ${sn}</p><div class="form-group"><label>Senha</label><input type="password" id="admin-pass-input"></div><button class="btn-full" onclick="verificarAdminPassword('${il.replace(/'/g,"\\'")}','${sn.replace(/'/g,"\\'")}')">Entrar</button>`);
+            };
+            window.verificarAdminPassword=function(il,sn){
+                const pw=document.getElementById('admin-pass-input')?.value;
+                const i=INSTITUICOES.find(x=>instLabel(x)===il); const sec=i?.sectores.find(s=>s.nome===sn);
+                if(sec&&pw===sec.adminPass){
+                    APP.adminInst=i; APP.adminSector=sec; APP.adminAuth=true;
+                    APP.adminCapacidade=sec.capacidade||20;
+                    APP.adminFila=gerarFilaSimulada(sec);
+                    closeModal(); navigateTo('admin-panel'); atualizarAdminUI();
+                } else showToast('Senha incorrecta.','error');
+            };
+
+            function gerarFilaSimulada(sec){
+                const f=[]; const t=Math.floor(Math.random()*6)+4;
+                const hoje=new Date().toISOString().slice(0,10);
+                for(let i=0;i<t;i++){
+                    const p=sec.nome.substring(0,2).toUpperCase();
+                    const n=String(Math.floor(Math.random()*900)+100).padStart(3,'0');
+                    f.push({senha:p+'-'+n,utente:'Utente '+(i+1),servico:sec.servicos[Math.floor(Math.random()*sec.servicos.length)],data:hoje,estado:i===0?'active':(i===t-1&&Math.random()>0.5?'done':'waiting')});
+                }
+                return f;
+            }
+
+            function atualizarAdminUI(){
+                if(!APP.adminInst||!APP.adminSector) return;
+                $('admin-inst-nome').textContent=APP.adminInst.nome;
+                $('admin-sector-nome').textContent='🏥 '+APP.adminSector.nome+' | 📍 '+APP.adminInst.bairro;
+                const f=APP.adminFila;
+                $('admin-filas-ativas').textContent=f.filter(x=>x.estado!=='done').length;
+                $('admin-atendimentos-hoje').textContent=f.filter(x=>x.estado==='done').length;
+                $('admin-capacity-display').textContent=APP.adminSector.capacidade||20;
+                $('admin-capacity-input').value=APP.adminSector.capacidade||20;
+                $('admin-tabela-body').innerHTML=f.map((x,i)=>`<tr><td><strong>${x.senha}</strong></td><td>${x.utente}</td><td>${x.servico}</td><td>${x.data||'-'}</td><td><span class="badge ${x.estado}">${x.estado==='active'?'Em Atendimento':x.estado==='waiting'?'Aguardando':'Atendido'}</span></td><td>${x.estado==='waiting'?`<button onclick="chamarEspecifico(${i})" style="background:var(--gradient-1);border:none;color:#fff;padding:6px 14px;border-radius:20px;cursor:pointer;">Chamar</button>`:x.estado==='active'?`<button onclick="encerrarEspecifico(${i})" style="background:var(--bg-card-hover);border:1px solid var(--border-color);color:var(--text-primary);padding:6px 14px;border-radius:20px;cursor:pointer;">Encerrar</button>`:'—'}</td></tr>`).join('');
+            }
+
+            // NOVA FUNÇÃO: actualizar capacidade
+            window.atualizarCapacidade=function(){
+                if(!APP.adminSector) return;
+                const novaCap=parseInt($('admin-capacity-input').value);
+                if(isNaN(novaCap)||novaCap<1) return showToast('Valor inválido.','error');
+                APP.adminSector.capacidade=novaCap;
+                APP.adminCapacidade=novaCap;
+                $('admin-capacity-display').textContent=novaCap;
+                saveCapacidades();
+                showToast('Capacidade actualizada para '+novaCap+' vagas/dia.','success');
+            };
+
+            window.chamarEspecifico=function(i){ APP.adminFila.forEach(f=>{if(f.estado==='active') f.estado='done';}); APP.adminFila[i].estado='active'; atualizarAdminUI(); showToast('Senha '+APP.adminFila[i].senha+' chamada!','success'); };
+            window.encerrarEspecifico=function(i){ APP.adminFila[i].estado='done'; atualizarAdminUI(); showToast('Atendimento encerrado.','success'); };
+            window.chamarProximoAdmin=function(){ const p=APP.adminFila.find(f=>f.estado==='waiting'); if(!p){ showToast('Fila vazia.','info'); return; } APP.adminFila.forEach(f=>{if(f.estado==='active') f.estado='done';}); p.estado='active'; atualizarAdminUI(); showToast('Próximo: '+p.senha,'success'); };
+            window.encerrarAtendimentoAdmin=function(){ const a=APP.adminFila.find(f=>f.estado==='active'); if(!a){ showToast('Nenhum atendimento activo.','info'); return; } a.estado='done'; atualizarAdminUI(); showToast('Atendimento encerrado.','success'); };
+            window.resetarFilaAdmin=function(){ if(APP.adminSector){ APP.adminFila=gerarFilaSimulada(APP.adminSector); atualizarAdminUI(); showToast('Fila reiniciada.','info'); } };
+
+            $('login-form')?.addEventListener('submit',e=>{ e.preventDefault(); const em=$('login-email').value.trim(); if(em){ realizarLogin(em); showToast('Login bem-sucedido!','success'); setTimeout(()=>navigateTo('fila'),400); } });
+            $('cadastro-form')?.addEventListener('submit',e=>{ e.preventDefault(); const em=$('cad-email').value.trim(); if(em){ realizarLogin(em); showToast('Conta criada!','success'); setTimeout(()=>navigateTo('fila'),500); } });
+        })();
+    </script>
+</body>
+</html>
